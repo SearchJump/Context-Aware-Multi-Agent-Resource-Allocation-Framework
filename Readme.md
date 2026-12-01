@@ -2,11 +2,19 @@
 
 This repository contains a modular, template-based blueprint for a context-aware, multi-agent scheduling and decision engine. The framework ingests multi-source data streams (telemetry, user messaging, and calendar signals), processes them through parallelized specialist agents with distinct operational parameters, evaluates the output via a dynamic mathematical priority algorithm, and dispatches unified scheduling decisions to external applications.
 
+## Run the scheduling example
+
+[Manual scoring workflow](scoring-preview.json) · [Node.js tests](test_scoring.cjs)
+
+Import the manual workflow into n8n and choose Execute Workflow, or run `node --test test_scoring.cjs` from a clone. Two synthetic proposals produce scores of 18 and 2 in normal mode. The test suite also covers exception priority, zero urgency, and rejection of malformed proposals. The preview has no external actions or credentials.
+
+The larger prototype is an architecture blueprint with partially wired integrations. The independently runnable preview exercises the actual scoring code shared with that blueprint. External model, calendar and messaging paths require separate implementation and live validation.
+
 ---
 
 ## 1. System Architecture
 
-The workflow executes a non-blocking parallel routing design structured across five ingress triggers:
+The blueprint describes a parallel routing design with five proposed ingress triggers:
 
 ```
                   ┌────────────────────────────────────────┐
@@ -126,5 +134,5 @@ To prevent `404 Not Found` routing failures:
 *   Ensure the Webhook Trigger node inside n8n is configured with the **HTTP Method** parameter set to **`POST`**.
 *   Standard browser visits generate `GET` requests; mobile background sync engines utilize `POST` requests to transmit database payloads. A method mismatch will result in routing rejections.
 
-*   ###FINAL PRODUCTION VERSION
-![FINAL VERSION](image.png)
+### Architecture illustration
+![Scheduling architecture](image.png)

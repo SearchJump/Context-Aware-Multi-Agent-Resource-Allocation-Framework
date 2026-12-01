@@ -1,0 +1,70 @@
+{
+  "name": "Scheduling score preview",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Manual preview",
+      "id": "manual-preview",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Synthetic proposals",
+      "id": "sample-proposals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [\n  {\n    \"agent_id\": \"agent_timeline\",\n    \"default_weight\": 2,\n    \"urgency\": 3,\n    \"timing_window\": \"optimal\",\n    \"action_item\": \"Review the synthetic agenda\",\n    \"duration_minutes\": 15\n  },\n  {\n    \"agent_id\": \"agent_social\",\n    \"default_weight\": 5,\n    \"urgency\": 2,\n    \"timing_window\": \"standard\",\n    \"action_item\": \"Prepare a fictional check-in\",\n    \"duration_minutes\": 10\n  }\n].map(output => ({json: {output, anomaly_override_active: false}}));"
+      }
+    },
+    {
+      "name": "Dynamic Priority Scoring Engine",
+      "id": "priority-score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst anomalyActive = items[0]?.json?.anomaly_override_active === true;\nconst multipliers = new Map([[\"immediate\", 2], [\"optimal\", 1.5], [\"standard\", 1]]);\nconst agenda = [];\nlet rejected = 0;\n\nfor (const item of items) {\n  let proposal = item.json.output;\n  if (typeof proposal === \"string\") {\n    try {\n      proposal = JSON.parse(proposal.trim().replace(/^\\x60\\x60\\x60(?:json)?\\s*|\\s*\\x60\\x60\\x60$/g, \"\"));\n    } catch {\n      rejected++;\n      continue;\n    }\n  }\n  const weight = proposal?.default_weight ?? 3;\n  const urgency = proposal?.urgency ?? 3;\n  const timing = proposal?.timing_window ?? \"standard\";\n  if (!proposal || typeof proposal.agent_id !== \"string\" || !proposal.agent_id.trim() ||\n      typeof proposal.action_item !== \"string\" || !proposal.action_item.trim() ||\n      !Number.isInteger(weight) || weight < 1 || weight > 5 ||\n      typeof urgency !== \"number\" || !Number.isFinite(urgency) || urgency < 0 || urgency > 5 ||\n      !multipliers.has(timing)) {\n    rejected++;\n    continue;\n  }\n  let effectiveWeight = weight;\n  let effectiveUrgency = urgency;\n  if (anomalyActive && [\"agent_social\", \"agent_regulation\"].includes(proposal.agent_id)) {\n    effectiveWeight = 1;\n    effectiveUrgency = 5;\n  } else if (anomalyActive && [\"agent_structural\", \"agent_cognition\"].includes(proposal.agent_id)) {\n    effectiveUrgency = 0;\n  }\n  agenda.push({\n    agent_id: proposal.agent_id,\n    score: (6 - effectiveWeight) * effectiveUrgency * multipliers.get(timing),\n    action: proposal.action_item,\n    reason: proposal.reasoning,\n    duration: proposal.duration_minutes ?? 30\n  });\n}\nagenda.sort((left, right) => right.score - left.score);\nreturn [{json: {\n  anomaly_override_active: anomalyActive, sorted_agenda: agenda,\n  top_priority_item: agenda[0] || {}, rejected_proposals: rejected\n}}];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Manual preview": {
+      "main": [
+        [
+          {
+            "node": "Synthetic proposals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthetic proposals": {
+      "main": [
+        [
+          {
+            "node": "Dynamic Priority Scoring Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
