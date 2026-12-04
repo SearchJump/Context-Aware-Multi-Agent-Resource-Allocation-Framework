@@ -1,8 +1,8 @@
 # Context-Aware Multi-Agent Resource Allocation Framework
 
-This repository contains a modular, template-based blueprint for a context-aware, multi-agent scheduling and decision engine. The framework ingests multi-source data streams (telemetry, user messaging, and calendar signals), processes them through parallelized specialist agents with distinct operational parameters, evaluates the output via a dynamic mathematical priority algorithm, and dispatches unified scheduling decisions to external applications.
+This n8n project includes a runnable priority-scoring workflow and a broader scheduling design. The scoring workflow ranks specialist proposals by urgency and priority. The design describes how telemetry, messages, and calendar signals would feed those decisions.
 
-## Run the scheduling example
+## Run the priority-scoring workflow
 
 [Manual scoring workflow](scoring-preview.json) · [Node.js tests](test_scoring.cjs)
 
